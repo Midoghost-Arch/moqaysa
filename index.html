@@ -58,6 +58,9 @@
   .res{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:9px;background:var(--green-l);border-radius:12px;padding:7px 12px}
   .res>span{font-size:12px;font-weight:800;color:var(--green-d)}
   .res b{font-size:24px;font-weight:800;color:var(--green-d);letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .res.stack{display:block}
+  .res.stack>span{display:block;margin-bottom:3px}
+  .res.stack b{display:block;font-size:26px;letter-spacing:-.5px}
   .hidden{display:none!important}
 </style>
 </head>
@@ -93,7 +96,7 @@
       <div class="frow" style="margin-top:7px">
         <div class="fl"><button class="x" data-x2="ded">✕</button><span>استقطاع (ج.م)</span><input id="boqDed" inputmode="decimal" type="text"></div>
       </div>
-      <div class="res"><span>الصافي بعد النسبة والاستقطاع</span><b id="boqNet">0 ج.م</b></div>
+      <div class="res stack"><span>الصافي بعد النسبة والاستقطاع</span><b id="boqNet">0 ج.م</b></div>
     </div>
 
   </div>
