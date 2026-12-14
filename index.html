@@ -170,9 +170,13 @@
     if (track) {
       var nv = String($('boqVal').value).trim(), np = String($('boqPct').value).trim();
       if (fromPct && prevVal !== '' && prevVal !== nv) {
-        boq.note = '<b>قيمة النسبة اتغيرت من ' + esc(prevVal) + ' لـ ' + esc(nv) + '</b> — بعد تعديل البنود';
+        boq.note = nv === ''
+          ? '<b>قيمة النسبة اتمسحت</b> — مفيش بنود'
+          : '<b>قيمة النسبة اتغيرت من ' + esc(prevVal) + ' لـ ' + esc(nv) + '</b> — بعد تعديل البنود';
       } else if (!fromPct && prevPct !== '' && prevPct !== np) {
-        boq.note = '<b>النسبة اتغيرت من ' + esc(prevPct) + '% لـ ' + esc(np) + '%</b> — بعد تعديل البنود';
+        boq.note = np === ''
+          ? '<b>النسبة اتمسحت</b> — مفيش بنود'
+          : '<b>النسبة اتغيرت من ' + esc(prevPct) + '% لـ ' + esc(np) + '%</b> — بعد تعديل البنود';
       } else { boq.note = ''; }
     }
   }
