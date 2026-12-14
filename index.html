@@ -61,6 +61,13 @@
   .res.stack{display:block}
   .res.stack>span{display:block;margin-bottom:3px}
   .res.stack b{display:block;font-size:26px;letter-spacing:-.5px}
+  .res.warn{background:#fff3f3}
+  .res.warn>span{color:#a3312a}
+  .res.warn b{color:#b3261e}
+  .note{margin:9px 0 0;background:#fff8e6;border:1px solid #f0e0b0;border-radius:12px;padding:8px 12px;font-size:12.5px;font-weight:800;color:#7a5600;line-height:1.65}
+  .note b{color:#5c4000}
+  .note.warn{background:#fff3f3;border-color:#f3cfcf;color:#a3312a}
+  .note.warn b{color:#8f1f19}
   .hidden{display:none!important}
 </style>
 </head>
@@ -96,7 +103,8 @@
       <div class="frow" style="margin-top:7px">
         <div class="fl"><button class="x" data-x2="ded">✕</button><span>استقطاع (ج.م)</span><input id="boqDed" inputmode="decimal" type="text"></div>
       </div>
-      <div class="res stack"><span>الصافي بعد النسبة والاستقطاع</span><b id="boqNet">0 ج.م</b></div>
+      <div class="res stack" id="boqNetBox"><span id="boqNetL">الصافي بعد النسبة والاستقطاع</span><b id="boqNet">0 ج.م</b></div>
+      <div class="note hidden" id="boqNote"></div>
     </div>
 
   </div>
@@ -123,7 +131,7 @@
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  var boq = { lines: [], edit: -1 };
+  var boq = { lines: [], edit: -1, note: '' };
 
   function lineTotal(l) { return l.qty * l.price; }
   function boqTotal() {
@@ -147,22 +155,55 @@
     box.innerHTML = h;
   }
 
-  function syncPercent(fromPct) {
+  function syncPercent(fromPct, track) {
     var t = boqTotal();
+    var prevVal = String($('boqVal').value).trim();
+    var prevPct = String($('boqPct').value).trim();
     if (fromPct) {
-      var p = String($('boqPct').value).trim();
+      var p = prevPct;
       $('boqVal').value = (p === '') ? '' : (t > 0 ? fmt(t * num(p) / 100, 2) : '');
     } else {
-      var val = String($('boqVal').value).trim();
+      var val = prevVal;
       $('boqPct').value = (val === '' || t <= 0) ? '' : fmt(num(val) / t * 100, 2);
+    }
+    /* الرقم المحسوب اتغير لوحده بعد تعديل البنود: لازم يتقال */
+    if (track) {
+      var nv = String($('boqVal').value).trim(), np = String($('boqPct').value).trim();
+      if (fromPct && prevVal !== '' && prevVal !== nv) {
+        boq.note = '<b>قيمة النسبة اتغيرت من ' + esc(prevVal) + ' لـ ' + esc(nv) + '</b> — بعد تعديل البنود';
+      } else if (!fromPct && prevPct !== '' && prevPct !== np) {
+        boq.note = '<b>النسبة اتغيرت من ' + esc(prevPct) + '% لـ ' + esc(np) + '%</b> — بعد تعديل البنود';
+      } else { boq.note = ''; }
     }
   }
 
   function renderBoq() {
     renderLines();
-    $('boqTotal').textContent = fmt(boqTotal(), 2) + ' ج.م';
-    var net = boqTotal() - num($('boqVal').value) - num($('boqDed').value);
-    $('boqNet').textContent = fmt(net, 2) + ' ج.م';
+    var t = boqTotal();
+    $('boqTotal').textContent = fmt(t, 2) + ' ج.م';
+    var val = num($('boqVal').value), ded = num($('boqDed').value);
+    var net = t - val - ded;
+    var box = $('boqNetBox'), nb = $('boqNote');
+    var msgs = [], warn = false;
+    if (t === 0 && (val > 0 || ded > 0)) {
+      $('boqNet').textContent = '—';
+      $('boqNetL').textContent = 'الإجمالي صفر';
+      msgs.push('<b>الإجمالي صفر</b> — الصافي مش بيتحسب');
+    } else if (net < 0) {
+      warn = true;
+      $('boqNet').textContent = fmt(-net, 2) + ' ج.م';
+      $('boqNetL').textContent = 'زيادة عن الإجمالي (ج.م)';
+      msgs.push('<b>النسبة والاستقطاع أكبر من الإجمالي بـ ' + fmt(-net, 2) + ' ج.م</b>');
+    } else {
+      $('boqNet').textContent = fmt(net, 2) + ' ج.م';
+      $('boqNetL').textContent = 'الصافي بعد النسبة والاستقطاع';
+    }
+    if (boq.note) msgs.push(boq.note);
+    box.classList.toggle('warn', warn);
+    if (msgs.length) {
+      nb.innerHTML = msgs.map(function (m) { return '<div>' + m + '</div>'; }).join('');
+      nb.className = 'note' + (warn ? ' warn' : '');
+    } else { nb.innerHTML = ''; nb.className = 'note hidden'; }
   }
 
   function clearForm() {
@@ -186,7 +227,7 @@
       boq.lines.push({ name: name, qty: qty, price: price });
     }
     clearForm();
-    syncPercent(String($('boqPct').value).trim() !== '');
+    syncPercent(String($('boqPct').value).trim() !== '', true);
     renderBoq();
   });
 
@@ -198,7 +239,7 @@
       boq.lines.splice(parseInt(del, 10), 1);
       boq.edit = -1;
       clearForm();
-      syncPercent(String($('boqPct').value).trim() !== '');
+      syncPercent(String($('boqPct').value).trim() !== '', true);
       renderBoq();
       return;
     }
@@ -218,9 +259,9 @@
     $('lnName').focus();
   });
 
-  $('boqPct').addEventListener('input', function () { syncPercent(true); renderBoq(); });
-  $('boqVal').addEventListener('input', function () { syncPercent(false); renderBoq(); });
-  $('boqDed').addEventListener('input', function () { renderBoq(); });
+  $('boqPct').addEventListener('input', function () { boq.note = ''; syncPercent(true); renderBoq(); });
+  $('boqVal').addEventListener('input', function () { boq.note = ''; syncPercent(false); renderBoq(); });
+  $('boqDed').addEventListener('input', function () { boq.note = ''; renderBoq(); });
 
   var bInputs = document.querySelectorAll('input');
   for (var k = 0; k < bInputs.length; k++) {
@@ -234,6 +275,7 @@
       var map = { qty: 'lnQty', price: 'lnPrice', pct: 'boqPct', val: 'boqVal', ded: 'boqDed' };
       var el = $(map[this.dataset.x2]);
       el.value = '';
+      boq.note = '';
       if (this.dataset.x2 === 'pct' || this.dataset.x2 === 'val') syncPercent(this.dataset.x2 === 'pct');
       renderBoq();
       el.focus();
